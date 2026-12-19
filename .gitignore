@@ -1,0 +1,5 @@
+.env
+database.sqlite
+database.sqlite-*
+n8nEventLog*.log
+nodes/node_modules/
