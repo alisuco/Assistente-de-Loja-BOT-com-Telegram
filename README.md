@@ -36,12 +36,43 @@ graph TD
 ├── .gitignore            # Diretrizes de exclusão para controle de versão
 ├── docker-compose.yml    # Manifesto de declaração e orquestração de containers
 ├── README.md             # Documentação técnica do projeto
+├── workflows/            # Exportações dos fluxos JSON prontos para importação no n8n
 └── nodes/                # Módulo para extensões e customizações de nós do n8n
 ```
 
 ---
 
-## 3. Especificação Técnica das Variáveis de Ambiente
+## 3. Workflows Disponíveis
+
+Os fluxos que compõem a lógica de atendimento e agendamento da clínica estão salvos no diretório `workflows/` e podem ser importados diretamente para qualquer instância do n8n:
+
+1. **`Bot projeto IA.json`**: Cérebro principal do chatbot (IA Agent, integração com Gemini, memória Postgres e ferramentas de consulta/agendamento/cancelamento).
+2. **`Pré-agendamento.json`**: Subfluxo responsável por registrar a pré-reserva na planilha com status PENDENTE e notificar o gerente via Telegram com botões de aprovação.
+3. **`Confirmacao de Agendamento.json`**: Subfluxo acionado pelas ações do gerente, atualizando o status na planilha (CONFIRMADO/RECUSADO/CANCELADO) e notificando o cliente.
+4. **`Lembrete de Agendamentos`**: Rotina automatizada disparada diariamente para envio de lembretes aos clientes com agendamentos confirmados para hoje e amanhã.
+
+---
+
+## 4. Guia Rápido: Importação dos Workflows para Instâncias Existentes
+
+Caso você já possua um ambiente n8n rodando (seja via Docker, Cloud ou Desktop) e deseje apenas importar e utilizar a inteligência deste chatbot, siga o procedimento abaixo:
+
+### Passo 1: Obtenção dos JSONs
+Baixe ou clone este repositório e navegue até a pasta **`workflows/`**.
+
+### Passo 2: Importação no Painel do n8n
+1. Acesse o painel do n8n.
+2. No menu lateral, acesse **Workflows**.
+3. No canto superior direito, clique em **`Import from File`** e selecione os arquivos JSON um a um.
+
+### Passo 3: Configuração de Credenciais e IDs
+1. **Credenciais:** Configure suas credenciais de **Telegram API** e **Google Sheets OAuth2 API**.
+2. **Planilha Google Sheets:** Atualize os nós de planilha para apontar para a sua própria planilha e abas (`clinica` e `agendamentos`).
+3. **IDs de Workflows:** Garanta que o fluxo principalponte para o ID correto do subfluxo de pré-agendamento em sua instância.
+
+---
+
+## 5. Especificação Técnica das Variáveis de Ambiente
 
 As configurações sensíveis são injetadas no tempo de execução através de um arquivo `.env`. Abaixo está a descrição de cada parâmetro utilizado no manifesto:
 
@@ -55,13 +86,13 @@ As configurações sensíveis são injetadas no tempo de execução através de 
 
 ---
 
-## 4. Guia de Instalação e Execução
+## 6. Guia de Instalação e Execução (Stack Completa)
 
-### 4.1. Pré-requisitos de Infraestrutura
+### 6.1. Pré-requisitos de Infraestrutura
 * Docker Engine (versão 20.10 ou superior)
 * Docker Compose (versão 2.0 ou superior)
 
-### 4.2. Procedimento de Deploy Local
+### 6.2. Procedimento de Deploy Local
 
 1. **Clonagem e Configuração do Ambiente:**
    Copie o template de variáveis e ajuste com seus parâmetros privados:
@@ -87,7 +118,7 @@ As configurações sensíveis são injetadas no tempo de execução através de 
 
 ---
 
-## 5. Procedimentos de Manutenção e Operações (Runbook)
+## 7. Procedimentos de Manutenção e Operações (Runbook)
 
 ### Recuperação de Acesso Administrativo
 Em caso de perda de credenciais de login no painel do n8n, utilize a interface de linha de comando integrada ao container para redefinir o acesso sem comprometer os fluxos armazenados no banco de dados:
@@ -98,3 +129,13 @@ docker exec -it n8n n8n user-management:reset
 
 ### Persistência e Volumes
 Os dados de execução e o estado do banco relacional são mantidos em volumes dedicados do Docker (`n8n_data` e `postgres_data`), assegurando que atualizações de imagem ou reinicializações de container não causem perda de dados ou degradação dos fluxos do bot do Telegram.
+
+---
+
+## 8. Autor
+
+Desenvolvido por **Alison**.
+
+<p align="left">
+  <img src="https://github.com/alisuco.png" width="80px" alt="Avatar do Autor" style="border-radius: 50%;"/>
+</p>

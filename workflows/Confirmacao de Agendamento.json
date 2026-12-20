@@ -1,0 +1,364 @@
+{
+  "name": "Confirmacao de Agendamento",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "callback_data"
+            },
+            {
+              "name": "callback_query_id"
+            },
+            {
+              "name": "chat_id_gerente"
+            },
+            {
+              "name": "message_id"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "543ec808-e6dc-4582-8b09-d6c3e0f60bef",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "739b9634-5948-42dd-bae2-d3146786db60",
+              "name": "=id_agendamento",
+              "value": "={{ $json.callback_data.split('_')[1] }}",
+              "type": "string"
+            },
+            {
+              "id": "0f8234ea-0f1e-4db1-b7fa-c85b97f8b537",
+              "name": "=novo_status",
+              "value": "={{ $json.callback_data.startsWith('aprovar') ? 'CONFIRMADO' : 'RECUSADO' }}",
+              "type": "string"
+            },
+            {
+              "id": "2d3be1f2-2e78-4fe6-985c-77a7195033d9",
+              "name": "=Chat_ID_Cliente",
+              "value": "={{ $json.chat_id_cliente }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "ae979dcd-5148-499c-a370-a9e0d046f8c8",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1DBBY6Ub5q3WVIeLJPNvKIU9wpfOEyGRCo3ZKsjyQv4Q",
+          "mode": "list",
+          "cachedResultName": "clinica_laiajy",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1DBBY6Ub5q3WVIeLJPNvKIU9wpfOEyGRCo3ZKsjyQv4Q/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 2013151382,
+          "mode": "list",
+          "cachedResultName": "agendamentos",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1DBBY6Ub5q3WVIeLJPNvKIU9wpfOEyGRCo3ZKsjyQv4Q/edit#gid=2013151382"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Status": "={{ $json.novo_status }}",
+            "ID_Agendamento": "={{ $json.id_agendamento }}"
+          },
+          "matchingColumns": [
+            "ID_Agendamento"
+          ],
+          "schema": [
+            {
+              "id": "ID_Agendamento",
+              "displayName": "ID_Agendamento",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Chat_ID_Cliente",
+              "displayName": "Chat_ID_Cliente",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Servico",
+              "displayName": "Servico",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Nome_CLiente",
+              "displayName": "Nome_CLiente",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Data",
+              "displayName": "Data",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Horario",
+              "displayName": "Horario",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        416,
+        -16
+      ],
+      "id": "a3ba12e1-5a01-4a5c-8752-9882e7ab6709",
+      "name": "Update row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "JPLY9SGhezeQpiYg",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1DBBY6Ub5q3WVIeLJPNvKIU9wpfOEyGRCo3ZKsjyQv4Q",
+          "mode": "list",
+          "cachedResultName": "clinica_laiajy",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1DBBY6Ub5q3WVIeLJPNvKIU9wpfOEyGRCo3ZKsjyQv4Q/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 2013151382,
+          "mode": "list",
+          "cachedResultName": "agendamentos",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1DBBY6Ub5q3WVIeLJPNvKIU9wpfOEyGRCo3ZKsjyQv4Q/edit#gid=2013151382"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "ID_Agendamento",
+              "lookupValue": "={{ $json.ID_Agendamento }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        720,
+        48
+      ],
+      "id": "ca86010d-a83b-4c29-b1e9-c188e015cd0a",
+      "name": "Buscar Agendamento",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "JPLY9SGhezeQpiYg",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.telegram.org/bot9001567853:AAFR2qJcODmOLgsIAuwl-WoYAd6IKjNZIk0/sendMessage",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "chat_id",
+              "value": "={{ $json.Chat_ID_Cliente }}"
+            },
+            {
+              "name": "text",
+              "value": "={{ $json.Status === 'CONFIRMADO' ? '✅ Olá, ' + ($json.Nome_Cliente || $json.Nome_CLiente) + '! Seu agendamento na Clínica L.A.IA.J.Y foi CONFIRMADO!\\n\\nServiço: ' + $json.Servico + '\\nData: ' + $json.Data + '\\nHorário: ' + $json.Horario + '\\n\\nAguardamos você!' : '❌ Olá, ' + ($json.Nome_Cliente || $json.Nome_CLiente) + '. Infelizmente sua solicitação de agendamento para ' + $json.Servico + ' no dia ' + $json.Data + ' às ' + $json.Horario + ' não pôde ser confirmada pela gerência. Responda esta mensagem para escolhermos outro horário.' }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        0,
+        240
+      ],
+      "id": "860c16dd-7caa-4f28-a046-2dee99435aaa",
+      "name": "Confirmação"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.telegram.org/bot9001567853:AAFR2qJcODmOLgsIAuwl-WoYAd6IKjNZIk0/editMessageText",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "chat_id",
+              "value": "={{ $('When Executed by Another Workflow').item.json.chat_id_gerente }}"
+            },
+            {
+              "name": "message_id",
+              "value": "={{ $('When Executed by Another Workflow').item.json.message_id }}"
+            },
+            {
+              "name": "text",
+              "value": "=📋 Solicitação #{{ $('Buscar Agendamento').item.json.ID_Agendamento }} ({{ $('Buscar Agendamento').item.json.Nome_Cliente }} - {{ $('Buscar Agendamento').item.json.Servico }}) processada: {{ $('Buscar Agendamento').item.json.Status }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        448,
+        240
+      ],
+      "id": "ba9e9835-a5db-4a33-95b5-c9148df3ac1f",
+      "name": "Apagar Solicitação"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Buscar Agendamento",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar Agendamento": {
+      "main": [
+        [
+          {
+            "node": "Confirmação",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Confirmação": {
+      "main": [
+        [
+          {
+            "node": "Apagar Solicitação",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "69fb69aa-9eff-4f13-9659-883ffb03157a",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "028f73bec56faddbe3c54f5a5832280beab4bde0ae297bb5a4992a39449d0f37"
+  },
+  "nodeGroups": [],
+  "id": "xknaFqIYPCq8OdMW",
+  "tags": []
+}

@@ -1,0 +1,213 @@
+{
+  "name": "Lembrete automático Diário",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 7
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "id": "4110a445-a9e6-4d99-9487-e0c3fb80444b",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1DBBY6Ub5q3WVIeLJPNvKIU9wpfOEyGRCo3ZKsjyQv4Q",
+          "mode": "list",
+          "cachedResultName": "clinica_laiajy",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1DBBY6Ub5q3WVIeLJPNvKIU9wpfOEyGRCo3ZKsjyQv4Q/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 2013151382,
+          "mode": "list",
+          "cachedResultName": "agendamentos",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1DBBY6Ub5q3WVIeLJPNvKIU9wpfOEyGRCo3ZKsjyQv4Q/edit#gid=2013151382"
+        },
+        "filtersUI": {
+          "values": []
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        224,
+        0
+      ],
+      "id": "8cc42780-3b8f-4161-bf47-b2879cd22106",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "JPLY9SGhezeQpiYg",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "d41fe08f-c1b1-4784-9317-5a0bc1db20e5",
+              "leftValue": "={{ $json.Data }}",
+              "rightValue": "={{ $today.setZone('America/Sao_Paulo').format('dd/MM/yyyy') }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "2ef1d18c-dd51-4046-830f-3ba8d2131296",
+              "leftValue": "={{ $json.Data }}",
+              "rightValue": "={{ $today.setZone('America/Sao_Paulo').plus({days: 1}).format('dd/MM/yyyy') }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.4,
+      "position": [
+        672,
+        0
+      ],
+      "id": "ae657e69-09f2-4665-91cc-d48357f33bfa",
+      "name": "Filter"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "21f85dcc-be1f-4dcc-a2d6-b0e935ee8f61",
+              "leftValue": "={{ $json.Status }}",
+              "rightValue": "=CONFIRMADO",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.4,
+      "position": [
+        448,
+        0
+      ],
+      "id": "1ea059ea-690a-4721-869c-763d072db17b",
+      "name": "Filter1"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.telegram.org/bot9001567853:AAFR2qJcODmOLgsIAuwl-WoYAd6IKjNZIk0/sendMessage",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"chat_id\": \"{{ $json.Chat_ID_Cliente }}\",\n  \"text\": \"Olá, {{ $json.Nome_Cliente || $json.Nome_CLiente }}! \\n\\nPassando para lembrar do seu agendamento do procedimento de *{{ $json.Servico }}* marcado para a data *{{ $json.Data }}* às *{{ $json.Horario }}* na Clínica L.A.IA.J.Y.\\n\\nEstamos te esperando com muito carinho! Caso precise reagendar, entre em contato conosco.\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        896,
+        0
+      ],
+      "id": "962686a5-a156-4ca8-bb6c-21a3f435d959",
+      "name": "HTTP Request"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Filter1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter1": {
+      "main": [
+        [
+          {
+            "node": "Filter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "366086ba-0dd5-4572-a03f-9137226dee10",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "028f73bec56faddbe3c54f5a5832280beab4bde0ae297bb5a4992a39449d0f37"
+  },
+  "nodeGroups": [],
+  "id": "N7bgwMKi7IvMcazT",
+  "tags": []
+}

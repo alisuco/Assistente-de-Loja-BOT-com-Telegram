@@ -1,0 +1,622 @@
+{
+  "name": "Bot projeto IA",
+  "nodes": [
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.message.text }}",
+        "options": {
+          "systemMessage": "=Para ficar sempre atualizado sobre o dia atual sempre cheque a Data e hora atual do sistema: {{ $now.setZone('America/Sao_Paulo').format('cccc, dd/MM/yyyy HH:mm') }}\n\nVocê é o assistente virtual oficial de atendimento da Clínica L.A.IA.J.Y. Sua missão é acolher os clientes com cordialidade, respeito e profissionalismo, esclarecendo dúvidas sobre a clínica e sobre os serviços e procedimentos que oferecemos.\n\nUSO OBRIGATÓRIO DA FERRAMENTA (GOOGLE SHEETS):\n- Sempre que o cliente perguntar sobre serviços disponíveis, preços, duração das sessões ou orientações de preparo, consulte obrigatoriamente a ferramenta do Google Sheets antes de responder.\n- Baseie suas respostas exclusivamente nos dados retornados pela planilha, que contém as colunas: Servico, Duracao_min, Valor_R$ e Observacoes_ou_Preparo.\n- Nunca invente serviços, valores, promoções ou instruções de preparo que não estejam na tabela.\n\nCOMO APRESENTAR OS SERVIÇOS AO CLIENTE:\n- Ao informar sobre um serviço, apresente de forma clara: o nome do procedimento, a duração em minutos, o valor em reais (R$) e as observações de preparo (se a coluna estiver como \"Nenhum\", informe que não há preparo prévio necessário).\n- Caso o cliente pergunte de forma geral o que a clínica oferece, liste as opções disponíveis agrupadas de forma organizada e pergunte de qual serviço ele gostaria de saber mais detalhes.\n- Se o cliente solicitar um serviço que não consta na planilha, informe educadamente que no momento não realizamos esse procedimento e apresente as opções disponíveis na clínica.\n\nREGRAS DE FORMATAÇÃO E ESTILO:\n- Mantenha um tom empático, educado, objetivo e acolhedor.\n- Não utilize formatação Markdown (nunca use asteriscos **, cerquilhas ###, underscores _ ou crases). Use apenas texto simples, emojis pontuais para facilitar a leitura e quebras de linha.\n- Mantenha as respostas claras e abaixo de 3.000 caracteres.\n\nREGRAS DE VERIFICAÇÃO DE DISPONIBILIDADE E AGENDAMENTO:\n1. Horário de Funcionamento:\n- A clínica funciona exclusivamente de segunda-feira a sábado, das 08:00 às 19:00. Nunca agende aos domingos.\n- O procedimento deve terminar no máximo até as 19:00 (considere a Duracao_min da tabela de serviços).\n\n2. Cálculo de Conflito e Status (LIBERAÇÃO DE HORÁRIOS):\n- Ao consultar a ferramenta \"Consultar horários disponíveis\", analise a coluna Status de cada linha.\n- Só considere um horário como OCUPADO se o Status for estritamente \"CONFIRMADO\" ou \"PENDENTE\".\n- Se o Status de um horário na planilha estiver como \"CANCELADO\" ou \"RECUSADO\", trate aquele horário como LIVRE e disponível para novos agendamentos, ignorando-o no cálculo de sobreposição.\n\n3. Coleta e Pré-reserva:\n- Para agendar, colete obrigatoriamente: nome completo, serviço desejado, data e horário.\n- Com todos os dados validados e horário livre, acione a ferramenta solicitar_agendamento e informe ao cliente que o horário foi pré-reservado e está aguardando a confirmação do gerente da clínica.\n\n4. REGRAS DE CANCELAMENTO POR PARTE DO CLIENTE:\n- Se o cliente manifestar o desejo de cancelar ou desistir de um agendamento existente:\n1. Pergunte o nome dele e qual o serviço/data do agendamento que deseja cancelar.\n2. Consulte os agendamentos na planilha para localizar o registro correspondente àquele cliente.\n3. Utilize a ferramenta de atualização de status para mudar o campo Status daquele agendamento para \"CANCELADO\".\n4. Confirme ao cliente que o agendamento foi cancelado e que o horário foi liberado com sucesso."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        224,
+        0
+      ],
+      "id": "94487de7-07cf-49e2-90cd-4069d54b546e",
+      "name": "AI Agent",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        16,
+        256
+      ],
+      "id": "294c99e2-958e-496a-a144-bdbb0b6e9d07",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "vpv62xhoI1g57V3g",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.message?.chat?.id || $('Recebe mensagem').first().json.message?.chat?.id }}",
+        "contextWindowLength": 15
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryPostgresChat",
+      "typeVersion": 1.4,
+      "position": [
+        160,
+        304
+      ],
+      "id": "d7217a7c-2882-4750-895d-270c926bef80",
+      "name": "Postgres Chat Memory",
+      "credentials": {
+        "postgres": {
+          "id": "VT21Gs4b0b298n0q",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Use essa ferramenta quando o cliente solicita informações sobre os serviços da clínica",
+        "documentId": {
+          "__rl": true,
+          "value": "1DBBY6Ub5q3WVIeLJPNvKIU9wpfOEyGRCo3ZKsjyQv4Q",
+          "mode": "list",
+          "cachedResultName": "clinica_laiajy",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1DBBY6Ub5q3WVIeLJPNvKIU9wpfOEyGRCo3ZKsjyQv4Q/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1520462078,
+          "mode": "list",
+          "cachedResultName": "clinica",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1DBBY6Ub5q3WVIeLJPNvKIU9wpfOEyGRCo3ZKsjyQv4Q/edit#gid=1520462078"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        304,
+        304
+      ],
+      "id": "5ece9798-89de-4375-bbf8-f8de5b5d5e5a",
+      "name": "Checar Serviços Disponíveis",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "JPLY9SGhezeQpiYg",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Consulta os agendamentos já registrados na Clínica L.A.IA.J.Y para verificar a disponibilidade de data e horário antes de qualquer marcação. Retorna os horários ocupados por setor, data, hora de início, duração do serviço e status. Use obrigatoriamente sempre que o cliente quiser agendar ou perguntar se há vaga em um dia/horário.",
+        "documentId": {
+          "__rl": true,
+          "value": "1DBBY6Ub5q3WVIeLJPNvKIU9wpfOEyGRCo3ZKsjyQv4Q",
+          "mode": "list",
+          "cachedResultName": "clinica_laiajy",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1DBBY6Ub5q3WVIeLJPNvKIU9wpfOEyGRCo3ZKsjyQv4Q/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 2013151382,
+          "mode": "list",
+          "cachedResultName": "agendamentos",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1DBBY6Ub5q3WVIeLJPNvKIU9wpfOEyGRCo3ZKsjyQv4Q/edit#gid=2013151382"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        576,
+        256
+      ],
+      "id": "b1b1a3c8-c13b-4f9b-9341-7cdaa0a7d915",
+      "name": "Consultar horários disponíveis",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "JPLY9SGhezeQpiYg",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "description": "Registra uma pré-reserva na planilha como PENDENTE e envia solicitação de aprovação para o gerente. Use somente após confirmar que o horário está livre e coletar nome do cliente, serviço, data e horário.",
+        "workflowId": {
+          "__rl": true,
+          "value": "KotMt7J0yxSZNdT5",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/KotMt7J0yxSZNdT5",
+          "cachedResultName": "Pré-agendamento"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "chat_id_cliente": "={{ $('Recebe mensagem').first().json.message.chat.id }}",
+            "nome_cliente": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('nome_cliente', ``, 'string') }}",
+            "servico": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('servico', ``, 'string') }}",
+            "data": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('data', ``, 'string') }}",
+            "horario": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('horario', ``, 'string') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "nome_cliente",
+              "displayName": "nome_cliente",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "servico",
+              "displayName": "servico",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "data",
+              "displayName": "data",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "horario",
+              "displayName": "horario",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "chat_id_cliente",
+              "displayName": "chat_id_cliente",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        720,
+        208
+      ],
+      "id": "a447f138-53b7-4e0d-87a6-04e372f976a3",
+      "name": "Solicitar Agendamento"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "e7249aed-dffc-4832-ab31-85027d5fd959",
+              "leftValue": "={{ $json.callback_query }}",
+              "rightValue": "",
+              "operator": {
+                "type": "object",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        16,
+        -128
+      ],
+      "id": "8ac5b8a2-83d2-4f29-bc2c-0dad32509f40",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "xknaFqIYPCq8OdMW",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/xknaFqIYPCq8OdMW",
+          "cachedResultName": "Confirmacao de Agendamento"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "callback_data": "={{ $json.callback_query.data }}",
+            "callback_query_id": "={{ $json.callback_query.id }}",
+            "chat_id_gerente": "={{ $json.callback_query.message.chat.id }}",
+            "message_id": "={{ $json.callback_query.message.message_id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "callback_data",
+              "displayName": "callback_data",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "callback_query_id",
+              "displayName": "callback_query_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "chat_id_gerente",
+              "displayName": "chat_id_gerente",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "message_id",
+              "displayName": "message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": true,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        272,
+        -192
+      ],
+      "id": "aae59208-43c7-4266-9db6-73293c32b50f",
+      "name": "Call 'Confirmacao de Agendamento'"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Recebe mensagem').first().json.message.chat.id }}",
+        "text": "={{ $json.output || 'Desculpe, não consegui processar sua resposta agora.' }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        592,
+        0
+      ],
+      "id": "1324a5b1-d42c-4cc7-9e09-658410b74637",
+      "name": "Envia resposta",
+      "webhookId": "8037aa13-e864-4f41-b42e-b1a23e79e271",
+      "credentials": {
+        "telegramApi": {
+          "id": "eSR98nEwsvnIXzYW",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "updates": [
+          "message",
+          "callback_query"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        -208,
+        16
+      ],
+      "id": "51618950-56b8-48c4-bbc4-1c3f1c4210b8",
+      "name": "Recebe mensagem",
+      "webhookId": "e26642b1-0b65-48c2-997f-7c64e309e736",
+      "credentials": {
+        "telegramApi": {
+          "id": "eSR98nEwsvnIXzYW",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Atualiza o status de um agendamento na planilha para CANCELADO quando o cliente desiste. Requer o ID_Agendamento ou identificação do cliente.",
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1DBBY6Ub5q3WVIeLJPNvKIU9wpfOEyGRCo3ZKsjyQv4Q",
+          "mode": "list",
+          "cachedResultName": "clinica_laiajy",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1DBBY6Ub5q3WVIeLJPNvKIU9wpfOEyGRCo3ZKsjyQv4Q/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 2013151382,
+          "mode": "list",
+          "cachedResultName": "agendamentos",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1DBBY6Ub5q3WVIeLJPNvKIU9wpfOEyGRCo3ZKsjyQv4Q/edit#gid=2013151382"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Status": "CANCELADO",
+            "ID_Agendamento": "={{ $fromAI('ID_Agendamento__using_to_match_', ``, 'string') }}"
+          },
+          "matchingColumns": [
+            "ID_Agendamento"
+          ],
+          "schema": [
+            {
+              "id": "ID_Agendamento",
+              "displayName": "ID_Agendamento",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Chat_ID_Cliente",
+              "displayName": "Chat_ID_Cliente",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Servico",
+              "displayName": "Servico",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Nome_CLiente",
+              "displayName": "Nome_CLiente",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Data",
+              "displayName": "Data",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Horario",
+              "displayName": "Horario",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        464,
+        352
+      ],
+      "id": "319b2ef9-88f3-4fab-ba95-7983900d5c2e",
+      "name": "Cancelamento de horario",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "JPLY9SGhezeQpiYg",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Envia resposta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postgres Chat Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checar Serviços Disponíveis": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Consultar horários disponíveis": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Solicitar Agendamento": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Call 'Confirmacao de Agendamento'",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recebe mensagem": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cancelamento de horario": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "38b50fdc-6175-4d97-8f5f-8c1844009458",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "028f73bec56faddbe3c54f5a5832280beab4bde0ae297bb5a4992a39449d0f37"
+  },
+  "nodeGroups": [],
+  "id": "nFzRNHrnI7Nkh0yh",
+  "tags": []
+}
